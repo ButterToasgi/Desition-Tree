@@ -7,11 +7,11 @@ import pandas as pd
 
 
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_FILE = BASE_DIR / "DT_Results" / "best_model.joblib"
+MODEL_FILE = BASE_DIR / "DT_Results_optimized" / "best_model.joblib"
 
-# 手動指定要預測的案例 CSV；每列代表一個案例。
-INPUT_FILE = BASE_DIR / "datasets" / "ParkinsonsDNN_new_cases.csv"
-OUTPUT_FILE = BASE_DIR / "DT_Results" / "Predictions.csv"
+# 手動指定要預測的案例 CSV；每列代表一個案例，使用原始欄位即可。
+INPUT_FILE = BASE_DIR / "datasets" / "new_cases.csv"
+OUTPUT_FILE = BASE_DIR / "DT_Predict_Results" / "Predictions.csv"
 TEMPLATE_FILE = BASE_DIR / "datasets" / "new_cases_template.csv"
 
 
@@ -26,14 +26,6 @@ missing_keys = required_keys - bundle.keys()
 if missing_keys:
     raise ValueError(f"模型檔案缺少必要資訊：{sorted(missing_keys)}")
 
-cases = pd.read_csv(INPUT_FILE)
-if cases.empty:
-    raise ValueError("案例 CSV 沒有任何資料列。")
-
-duplicate_columns = cases.columns[cases.columns.duplicated()].tolist()
-if duplicate_columns:
-    raise ValueError(f"案例 CSV 有重複欄位名稱：{duplicate_columns}")
-
 model = bundle["model"]
 feature_columns = bundle["feature_columns"]
 positive_class = bundle["positive_class"]
@@ -44,8 +36,16 @@ if not INPUT_FILE.is_file():
     )
     print(f"找不到案例 CSV：{INPUT_FILE}")
     print(f"已建立欄位範本：{TEMPLATE_FILE}")
-    print("請填入一列或多列案例後另存為 new_cases.csv，再重新執行。")
+    print("請填入一列或多列原始案例資料後另存為 new_cases.csv，再重新執行。")
     raise SystemExit(0)
+
+cases = pd.read_csv(INPUT_FILE)
+if cases.empty:
+    raise ValueError("案例 CSV 沒有任何資料列。")
+
+duplicate_columns = cases.columns[cases.columns.duplicated()].tolist()
+if duplicate_columns:
+    raise ValueError(f"案例 CSV 有重複欄位名稱：{duplicate_columns}")
 
 missing_features = [
     column for column in feature_columns if column not in cases.columns
@@ -60,9 +60,6 @@ if missing_features:
 model_input = cases.loc[:, feature_columns]
 predictions = model.predict(model_input)
 
-# 預測類別
-predictions = model.predict(model_input)
-
 # 取得每筆案例屬於各類別的機率
 probabilities = model.predict_proba(model_input)
 
@@ -74,6 +71,7 @@ for index, class_label in enumerate(model.classes_):
     results[f"Probability_Class_{class_label}"] = probabilities[:, index]
 
 # 輸出 CSV
+OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
 results.to_csv(OUTPUT_FILE, index=False, encoding="utf-8-sig")
 
 print(f"已完成 {len(results)} 筆案例預測。")

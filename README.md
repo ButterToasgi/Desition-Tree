@@ -1,3 +1,6 @@
+DT資料夾只有決策樹
+Models資料夾為多模型
+
 # Desition-Tree
 訓練model、預測
 
