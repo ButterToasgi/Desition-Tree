@@ -153,7 +153,7 @@ print("=" * 60)
 print("資料筆數：", len(df))
 print("特徵數量：", X.shape[1])
 print("\n類別分布：")
-print(y.value_counts().sort_index())
+print(y.value_counts())
     
 #輸出編碼後前5筆
 processed_df = X.head(3).copy()
