@@ -167,7 +167,7 @@ categorical_transformer = Pipeline([
 preprocessor = ColumnTransformer([
     ("num", numeric_transformer, numeric_features),
     ("cat", categorical_transformer, categorical_features)
-])
+    ],verbose_feature_names_out=False)
 
 
 # ============================================================
@@ -265,6 +265,86 @@ def create_pipeline(estimator):
     return Pipeline(steps)
 
 # ============================================================
+# 5-1. 特徵互資訊分數與前 K 特徵
+# ============================================================
+
+if USE_FEATURE_SELECTION:
+
+    # 使用訓練集進行前處理
+    mi_preprocessor = preprocessor
+
+    X_train_processed = mi_preprocessor.fit_transform(
+        X_train,
+        y_train
+    )
+
+    # 取得前處理後的特徵名稱
+    feature_names = mi_preprocessor.get_feature_names_out()
+
+    # 計算互資訊分數
+    mi_scores = mutual_info_classif(
+        X_train_processed,
+        y_train,
+        random_state=RANDOM_STATE
+    )
+
+    # 建立結果表
+    mi_df = pd.DataFrame({
+        "Feature": feature_names,
+        "MI_Score": mi_scores
+    })
+
+    # 依互資訊分數由高到低排序
+    mi_df = mi_df.sort_values(
+        "MI_Score",
+        ascending=False
+    ).reset_index(drop=True)
+
+    # 標記前 K 個特徵
+    mi_df["Selected"] = False
+    mi_df.loc[:K_FEATURES - 1, "Selected"] = True
+
+    # 儲存 CSV
+    mi_df.to_csv(
+        OUTPUT_DIR / "Mutual_Information_Scores.csv",
+        index=False,
+        encoding="utf-8-sig"
+    )
+
+    # 長條圖
+    plt.figure(figsize=(10, 6))
+
+    plot_df = mi_df.sort_values(
+        "MI_Score",
+        ascending=True
+    )
+
+    plt.barh(
+        plot_df["Feature"],
+        plot_df["MI_Score"]
+    )
+
+    plt.title("Feature Mutual Information Scores")
+    plt.xlabel("Mutual Information Score")
+    plt.ylabel("Feature")
+
+    plt.grid(
+        axis="x",
+        linestyle="--",
+        alpha=0.4
+    )
+
+    plt.tight_layout()
+
+    plt.savefig(
+        OUTPUT_DIR / "Mutual_Information_Importance.png",
+        dpi=300
+    )
+
+    plt.show()
+
+
+# ============================================================
 # 6. 5 折分層交叉驗證與模型評估
 # ============================================================
 
@@ -281,11 +361,11 @@ fold_results = []
 # 評估指標名稱
 metric_columns = [
     "Accuracy",
-    "Macro_Precision",
-    "Macro_Recall",
-    "Macro_F1",
-    "Macro_ROC_AUC",
-    "Macro_AP"
+    "Precision",
+    "Recall",
+    "F1",
+    "ROC_AUC",
+    "AP"
 ]
 
 for model_name, estimator in models.items():
@@ -372,11 +452,11 @@ for model_name, estimator in models.items():
                 "Model": model_name,
                 "Fold": fold,
                 "Accuracy": accuracy,
-                "Macro_Precision": precision,
-                "Macro_Recall": recall,
-                "Macro_F1": f1,
-                "Macro_ROC_AUC": auc,
-                "Macro_AP": ap
+                "Precision": precision,
+                "Recall": recall,
+                "F1": f1,
+                "ROC_AUC": auc,
+                "AP": ap
             })
 
             print(f"完成 Fold {fold}/{N_SPLITS} | Macro F1: {f1:.4f}")
@@ -417,7 +497,7 @@ summary_df = summary_df.reset_index()
 
 # 依照 Macro F1 平均值由高到低排序
 summary_df = summary_df.sort_values(
-    by="Macro_F1_MEAN",
+    by="F1_MEAN",
     ascending=False
 ).reset_index(drop=True)
 
@@ -468,8 +548,8 @@ plt.figure(figsize=(11, 6))
 
 plt.bar(
     summary_df["Model"],
-    summary_df["Macro_F1_MEAN"],
-    yerr=summary_df["Macro_F1_STD"],
+    summary_df["F1_MEAN"],
+    yerr=summary_df["F1_STD"],
     capsize=5
 )
 
@@ -484,7 +564,7 @@ plt.grid(axis="y", linestyle="--", alpha=0.4)
 plt.tight_layout()
 
 plt.savefig(
-    OUTPUT_DIR / "Macro_F1_Comparison.png",
+    OUTPUT_DIR / "F1_Comparison.png",
     dpi=300
 )
 
@@ -579,7 +659,7 @@ print("5 折交叉驗證 Macro F1 表現最佳的模型")
 print("=" * 60)
 
 print("模型：", best_model_name)
-print(f"Macro F1： {summary_df.iloc[0]['Macro_F1_MEAN']:.4f} ")
+print(f"Macro F1： {summary_df.iloc[0]['F1_MEAN']:.4f} ")
 
 # 建立最佳模型 Pipeline
 best_pipeline = create_pipeline(best_estimator)
