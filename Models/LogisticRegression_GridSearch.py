@@ -491,8 +491,8 @@ print(cm)
 
 cm_df = pd.DataFrame(
     cm,
-    index=label_encoder.classes_,
-    columns=label_encoder.classes_
+    index=[f"Actual_{label}" for label in label_encoder.classes_],
+    columns=[f"Predicted_{label}" for label in label_encoder.classes_]
 )
 
 cm_df.to_csv(
