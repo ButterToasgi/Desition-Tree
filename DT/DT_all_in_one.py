@@ -809,36 +809,37 @@ report_df.to_csv(
 def save_tree_outputs(model, feature_names, prefix):
     """儲存最佳模型的決策樹圖與完整文字規則。"""
 
-    # 依實際樹大小決定畫布，避免小樹被過寬的留白拉開。
-    leaf_count = model.tree_.n_leaves
-    tree_depth = model.tree_.max_depth
-    figure_width = max(12, leaf_count*1.5)
-    figure_height = max(8, (tree_depth + 1))
-    font_size = max(10, 12 - tree_depth)
-
-    fig, ax = plt.subplots(figsize=(figure_width, figure_height))
-
+    # 只顯示前三層，放大畫布與文字
+    fig, ax = plt.subplots(figsize=(36, 12))
+    
     plot_tree(
         model,
         feature_names=list(feature_names),
         class_names=[str(label) for label in class_order],
         filled=True,
         rounded=True,
-        fontsize=font_size,
+        fontsize=14,
         impurity=False,
         proportion=True,
         precision=2,
+        max_depth=3, # 只顯示前三層
         ax=ax
     )
-
-    ax.set_title(f"Decision Tree - {prefix}")
+    
+    ax.set_title(
+        f"Decision Tree - {prefix}",
+        fontsize=20,
+        pad=20
+    )
+    
     plt.tight_layout()
-
+    
     plt.savefig(
         OUTPUT_DIR / f"Tree_{prefix}.png",
-        dpi=220,
+        dpi=300,
         bbox_inches="tight"
     )
+    
     plt.show()
     plt.close(fig)
 

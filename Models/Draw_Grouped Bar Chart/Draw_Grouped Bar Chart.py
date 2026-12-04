@@ -1,17 +1,19 @@
+#比較選特徵前後
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 
 from pathlib import Path
 
+Feature_Selected=5
+OUTPUT_PATH = Path("Draw_Results")
+#多模型
 # ============================================================
 # 1. 基本設定
 # ============================================================
 
 BASIC_PATH = Path("Model_Comparison_Basic.csv")
 FS_PATH = Path("Model_Comparison_FeatureSelection.csv")
-
-OUTPUT_PATH = Path("Basic_vs_FeatureSelection.png")
 
 metrics = [
     "Accuracy",
@@ -104,7 +106,7 @@ for i, metric in enumerate(metrics):
         width,
         yerr=basic_std,
         capsize=3,
-        label="Basic"
+        label="All Features"
     )
 
     bars2 = ax.bar(
@@ -113,7 +115,7 @@ for i, metric in enumerate(metrics):
         width,
         yerr=fs_std,
         capsize=3,
-        label="Feature Selection"
+        label=f"Top {Feature_Selected} Features"
     )
 
     # 標題與座標軸
@@ -135,14 +137,14 @@ for i, metric in enumerate(metrics):
         ax.legend()
 
 fig.suptitle(
-    "Basic Models vs Feature Selection",
+    "All Features vs Feature Selection",
     fontsize=16
 )
 
 plt.tight_layout()
 
 plt.savefig(
-    OUTPUT_PATH,
+    OUTPUT_PATH/"Basic_vs_FeatureSelection.png",
     dpi=300,
     bbox_inches="tight"
 )
@@ -150,3 +152,123 @@ plt.savefig(
 plt.show()
 
 print("圖表已儲存：", OUTPUT_PATH)
+
+
+
+#label_LR
+# ============================================================
+# 1. 基本設定
+# ============================================================
+
+BASIC_PATH = Path("label_LogisticRegression_No_Feature_Selection.csv")
+FS_PATH = Path("label_LogisticRegression_Has_Feature_Selection.csv")
+
+metrics = [
+    "Precision",
+    "Recall",
+    "F1"
+]
+
+# ============================================================
+# 2. 讀取資料
+# ============================================================
+
+basic_df = pd.read_csv(BASIC_PATH)
+fs_df = pd.read_csv(FS_PATH)
+
+# ============================================================
+# 3. 合併兩組資料
+# ============================================================
+
+compare_df = pd.merge(
+    basic_df,
+    fs_df,
+    on=["Label", "Class"],
+    suffixes=("_Basic", "_FS"),
+    how="inner"
+)
+
+# 確保 Label 順序為 1、2、3
+compare_df["Label_Number"] = (
+    compare_df["Label"].str.extract(r"(\d+)").astype(int)
+)
+
+compare_df = compare_df.sort_values("Label_Number")
+
+print("\n各類別特徵選取前後比較：")
+print(compare_df[
+    ["Label", "Class",
+     "Precision_Basic", "Precision_FS",
+     "Recall_Basic", "Recall_FS",
+     "F1_Basic", "F1_FS"]
+].to_string(index=False, float_format=lambda x: f"{x:.4f}"))
+
+# ============================================================
+# 4. 繪製三項分類指標比較圖
+# ============================================================
+
+labels = compare_df["Label"] + "\n" + compare_df["Class"]
+
+x = np.arange(len(labels))
+width = 0.36
+
+fig, axes = plt.subplots(
+    1, 3,
+    figsize=(15, 5)
+)
+
+for i, metric in enumerate(metrics):
+
+    ax = axes[i]
+
+    basic_values = compare_df[f"{metric}_Basic"]
+    fs_values = compare_df[f"{metric}_FS"]
+
+    ax.bar(
+        x - width / 2,
+        basic_values,
+        width,
+        label="All Features"
+    )
+
+    ax.bar(
+        x + width / 2,
+        fs_values,
+        width,
+        label=f"Top {Feature_Selected} Features"
+    )
+
+    ax.set_title(metric, fontsize=13)
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels, fontsize=9)
+
+    ax.set_ylim(0, 1.05)
+    ax.set_ylabel("Score")
+
+    ax.grid(
+        axis="y",
+        linestyle="--",
+        alpha=0.3
+    )
+
+    ax.set_axisbelow(True)
+
+    if i == 0:
+        ax.legend(fontsize=8)
+
+fig.suptitle(
+    "Logistic Regression: Class-wise Performance Comparison",
+    fontsize=15
+)
+
+plt.tight_layout()
+
+plt.savefig(
+    OUTPUT_PATH / "LR_Label_Basic_vs_FeatureSelection.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+
+print("\n圖表已儲存：", OUTPUT_PATH)

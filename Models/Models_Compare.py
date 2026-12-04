@@ -32,6 +32,7 @@ from sklearn.metrics import (
     roc_auc_score,
     average_precision_score
 )
+from sklearn.metrics import classification_report
 from sklearn.preprocessing import label_binarize
 
 # 模型
@@ -721,6 +722,52 @@ print(f"Macro F1       : {test_f1:.4f}")
 print(f"Macro ROC-AUC  : {test_auc:.4f}")
 print(f"Macro AP       : {test_ap:.4f}")
 
+# ============================================================
+# 10-1. 最佳模型各類別分類報告
+# ============================================================
+
+print("\n各類別分類結果：")
+
+# 取得各類別分類指標
+report = classification_report(
+    y_test,
+    test_pred,
+    labels=classes,
+    target_names=label_encoder.classes_,
+    output_dict=True,
+    zero_division=0
+)
+
+# 整理 Label 1、2、3 的 Precision、Recall、F1
+class_results = []
+
+for i, class_name in enumerate(label_encoder.classes_):
+
+    class_results.append({
+        "Label": f"Label {i + 1}",
+        "Class": class_name,
+        "Precision": report[class_name]["precision"],
+        "Recall": report[class_name]["recall"],
+        "F1": report[class_name]["f1-score"]
+    })
+
+class_df = pd.DataFrame(class_results)
+
+print(class_df.to_string(
+    index=False,
+    float_format=lambda x: f"{x:.4f}"
+))
+
+# 依特徵選取設定命名
+fs_status = "Has_Feature_Selection" if USE_FEATURE_SELECTION else "No_Feature_Selection"
+
+class_df.to_csv(
+    OUTPUT_DIR / f"label_{best_model_name}_{fs_status}.csv",
+    index=False,
+    encoding="utf-8-sig"
+)
+
+#=====================================================
 print("\n結果已儲存至：")
 print(OUTPUT_DIR)
 
