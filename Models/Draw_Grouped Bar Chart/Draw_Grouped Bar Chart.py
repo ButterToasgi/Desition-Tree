@@ -242,7 +242,7 @@ for i, metric in enumerate(metrics):
     ax.set_xticks(x)
     ax.set_xticklabels(labels, fontsize=9)
 
-    ax.set_ylim(0, 1.05)
+    ax.set_ylim(0.7, 1)
     ax.set_ylabel("Score")
 
     ax.grid(
